@@ -1,0 +1,42 @@
+---
+title: "A Simulation Study of Binomial Confidence Intervals"
+author: "Sia Gbondo-Tugbawa"
+date: "`r Sys.Date()`"
+output: word_document
+---
+
+```{r setup, include=FALSE}
+# Set global chunk options
+knitr::opts_chunk$set(
+  message = FALSE,
+  warning = FALSE
+)
+
+# Load required packages
+library(tidyverse)
+library(Hmisc)
+library(gt)
+```
+
+
+# Introduction
+
+# Part 1: Simulation Study
+
+## Simulation Design
+
+## Simulation Function
+
+## Simulation Results
+
+## Data Visualization
+
+# Part 2: Confidence Interval Method Selection
+
+# Part 3: Mortality Data Analysis
+
+## Data Import and Cleaning
+
+## Mortality Estimates
+
+# Conclusion

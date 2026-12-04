@@ -18,6 +18,30 @@ library(Hmisc)
 library(gt)
 ```
 
+```{r}
+simulate_ci <- function(n, theta, method) {
+  # Simulate 10,000 binomial death counts
+  x <- rbinom(10000, n, theta)
+
+  # Calculate confidence intervals
+  ci <- binconf(x, n, alpha = 0.05, method = method)
+
+  # Calculate individual interval widths
+  width <- ci[, "Upper"] - ci[, "Lower"]
+
+  # Determine whether each interval contains theta
+  coverage <- ci[, "Lower"] <= theta & ci[, "Upper"] >= theta
+
+  # Calculate performance measures
+  avg_width <- mean(width)
+  coverage_prob <- mean(coverage)
+
+  # Return summarized simulation results
+  tibble(n, theta, method, coverage_prob, avg_width)
+}
+
+```
+
 
 # Introduction
 

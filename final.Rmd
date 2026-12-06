@@ -79,10 +79,97 @@ for (n in n_values) {
     }
   }
 }
+
+# Select and reshape variables for the coverage probability table
+coverage_table <- results %>%
+  select(n, theta, method, coverage_prob) %>%
+  pivot_wider(
+    names_from = method,
+    values_from = coverage_prob
+  )
+# Rename columns for readability
+colnames(coverage_table) <- c(
+  "Sample Size", "True Mortality Probability",
+  "Exact", "Wilson", "Asymptotic"
+)
+# Create formatted coverage probability table
+coverage_table %>%
+  gt() %>%
+  tab_header("Coverage Probabilities of 95% Confidence Intervals") %>%
+  fmt_number(
+    columns = c(Exact, Wilson, Asymptotic),
+    decimals = 3
+  )
+
+# Select and reshape variables to compare average interval widths
+# across confidence interval methods
+width_table <- results %>%
+  select(n, theta, method, avg_width) %>%
+  pivot_wider(
+    names_from = method,
+    values_from = avg_width
+  )
+
+# Rename columns to make the table easier to interpret
+colnames(width_table) <- c(
+  "Sample Size", "True Mortality Probability",
+  "Exact", "Wilson", "Asymptotic"
+)
+
+# Create a formatted table displaying average confidence interval
+# widths rounded to three decimal places
+width_table %>%
+  gt() %>%
+  tab_header("Average Widths of 95% Confidence Intervals") %>%
+  fmt_number(
+    columns = c(Exact, Wilson, Asymptotic),
+    decimals = 3
+  )
 ```
 
 
 ## Data Visualization
+
+```{r}
+# Plot coverage probabilities across sample sizes and CI methods
+ggplot(results, aes(x = n, y = coverage_prob, color = method)) +
+  geom_point(size = 3) + geom_line() +
+  facet_wrap(~theta) + geom_hline(yintercept = 0.95, linetype = "dashed") +
+  xlab("Sample Size") + ylab("Coverage Probability") +
+  ggtitle("Coverage Probabilities of 95% Confidence Intervals") +
+  theme_classic() +   scale_color_manual(
+    name = "CI Method",
+    breaks = c("exact", "wilson", "asymptotic"),
+    labels = c("Exact", "Wilson", "Asymptotic"),
+    values = c(
+      exact = "hotpink",
+      wilson = "turquoise",
+      asymptotic = "plum"
+    )
+  ) +
+  scale_x_continuous(breaks = n_values)
+
+# Plot average confidence interval widths across sample sizes
+# and mortality probabilities to compare interval precision
+ggplot(results, aes(x = n, y = avg_width, color = method)) +
+  geom_point(size = 3) + geom_line() +
+  facet_wrap(~theta) +
+  xlab("Sample Size") + ylab("Average Width") +
+  ggtitle("Average Width of 95% Confidence Intervals") +
+  theme_classic() +   scale_color_manual(
+    name = "CI Method",
+    breaks = c("exact", "wilson", "asymptotic"),
+    labels = c("Exact", "Wilson", "Asymptotic"),
+    values = c(
+      exact = "hotpink",
+      wilson = "turquoise",
+      asymptotic = "plum"
+    )
+  ) +
+  scale_x_continuous(breaks = n_values)
+
+```
+
 
 # Part 2: Confidence Interval Method Selection
 

@@ -88,8 +88,8 @@ for (n in n_values) {
 }
 
 # Select and reshape variables for the coverage probability table
-coverage_table <- results %>%
-  select(n, theta, method, coverage_prob) %>%
+coverage_table <- results |>
+  select(n, theta, method, coverage_prob) |>
   pivot_wider(
     names_from = method,
     values_from = coverage_prob
@@ -100,9 +100,9 @@ colnames(coverage_table) <- c(
   "Exact", "Wilson", "Asymptotic"
 )
 # Create formatted coverage probability table
-coverage_table %>%
-  gt() %>%
-  tab_header("Coverage Probabilities of 95% Confidence Intervals") %>%
+coverage_table |>
+  gt() |>
+  tab_header("Coverage Probabilities of 95% Confidence Intervals") |>
   fmt_number(
     columns = c(Exact, Wilson, Asymptotic),
     decimals = 3
@@ -110,8 +110,8 @@ coverage_table %>%
 
 # Select and reshape variables to compare average interval widths
 # across confidence interval methods
-width_table <- results %>%
-  select(n, theta, method, avg_width) %>%
+width_table <- results |>
+  select(n, theta, method, avg_width) |>
   pivot_wider(
     names_from = method,
     values_from = avg_width
@@ -125,9 +125,9 @@ colnames(width_table) <- c(
 
 # Create a formatted table displaying average confidence interval
 # widths rounded to three decimal places
-width_table %>%
-  gt() %>%
-  tab_header("Average Widths of 95% Confidence Intervals") %>%
+width_table |>
+  gt() |>
+  tab_header("Average Widths of 95% Confidence Intervals") |>
   fmt_number(
     columns = c(Exact, Wilson, Asymptotic),
     decimals = 3
@@ -165,7 +165,7 @@ ggplot(results, aes(x = n, y = coverage_prob, color = method)) +
 ggplot(results, aes(x = n, y = avg_width, color = method)) +
   geom_point(size = 3) +
   geom_line() +
-  facet_wrap( ~ theta, labeller = label_both) +
+  facet_wrap(~ theta, labeller = label_both) +
   xlab("Sample Size") +
   ylab("Average Width") +
   ggtitle("Average Width of 95% Confidence Intervals") +
@@ -198,11 +198,11 @@ Missing values coded as -999 were converted to NA during data import. Patients w
 mortality_data <- read_csv("mortality_data.csv", na = "-999")
 
 # Retain patients with known death status for overall mortality
-overall_data <- mortality_data %>%
+overall_data <- mortality_data |>
   filter(!is.na(death))
 
 # Retain patients with known death status and sex
-sex_data <- mortality_data %>%
+sex_data <- mortality_data |>
   filter(!is.na(death) & !is.na(sex))
 ```
 
@@ -224,8 +224,8 @@ ci_overall <- binconf(
 )
 
 # Calculate sample size and number of deaths by sex
-sex_summary <- sex_data %>%
-  group_by(sex) %>%
+sex_summary <- sex_data |>
+  group_by(sex) |>
   dplyr::summarize(
     n = n(),
     x = sum(death)
@@ -266,13 +266,13 @@ sex_results <- tibble(
 mortality_results <- rbind(overall_results, sex_results)
 
 # Create a formatted mortality results table
-mortality_results %>%
-  gt() %>%
-  tab_header("Mortality Estimates and Exact 95% Confidence Intervals") %>%
+mortality_results |>
+  gt() |>
+  tab_header("Mortality Estimates and Exact 95% Confidence Intervals") |>
   fmt_number(
     columns = c("Proportion", "Lower", "Upper"),
     decimals = 3
-  ) %>%
+  ) |>
   cols_label(
     Lower = "Lower 95% CI",
     Upper = "Upper 95% CI"
@@ -286,4 +286,4 @@ The Exact method was chosen because it consistently achieved coverage probabilit
 
 ## AI Disclosure Statement
 
-The AI used was ChatGPT. I used it to aid in my coding, it helped me track down which lecture slides explained what topics. It also was used to help me understand any error messages I was getting. It also helped me format my Github. . I actively participated in the development of the code, reviewed the outputs, and made the final analytical decisions. All AI-assisted content was reviewed for accuracy and understanding before inclusion in the final report.
+The AI used was ChatGPT. I used it to aid in my coding, it helped me track down which lecture slides explained what topics. It also was used to help me understand any error messages I was getting. It also helped me format my Github. I actively participated in the development of the code, reviewed the outputs, and made the final analytical decisions. All AI-assisted content was reviewed for accuracy and understanding before inclusion in the final report.

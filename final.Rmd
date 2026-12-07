@@ -8,6 +8,7 @@ output: word_document
 ```{r setup, include=FALSE}
 # Set global chunk options
 knitr::opts_chunk$set(
+  echo = FALSE,
   message = FALSE,
   warning = FALSE
 )
@@ -173,7 +174,48 @@ ggplot(results, aes(x = n, y = avg_width, color = method)) +
 
 # Part 2: Confidence Interval Method Selection
 
+The exact method was selected because it consistently achieved coverage probabilities above 0.95 across all eight simulation conditions, unlike the Wilson and asymptotic methods. Although the exact method produces wider confidence intervals, its conservative nature makes it preferable when prioritizing reliable coverage over narrower confidence intervals.
+
 # Part 3: Mortality Data Analysis
+```{r}
+# Import mortality data and identify missing values
+mortality_data <- read_csv("mortality_data.csv", na = "-999")
+
+# Retain patients with known death status for overall mortality
+overall_data <- mortality_data %>%
+  filter(!is.na(death))
+
+# Calculate the sample size and number of deaths
+n_overall <- nrow(overall_data)
+x_overall <- sum(overall_data$death)
+
+# Calculate the overall mortality estimate and 95% CI
+ci_overall <- binconf(
+  x_overall,
+  n_overall,
+  alpha = 0.05,
+  method = "exact"
+)
+
+# Retain patients with known death status and sex
+sex_data <- mortality_data %>%
+  filter(!is.na(death) & !is.na(sex))
+
+# Calculate sample size and number of deaths by sex
+sex_summary <- sex_data %>%
+  group_by(sex) %>%
+  summarize(
+    n = n(),
+    x = sum(death)
+  )
+# Calculate sex-specific mortality estimates and 95% CIs
+ci_sex <- binconf(
+  sex_summary$x,
+  sex_summary$n,
+  alpha = 0.05,
+  method = "exact"
+)
+```
 
 ## Data Import and Cleaning
 

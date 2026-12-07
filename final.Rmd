@@ -21,9 +21,14 @@ library(gt)
 
 # Introduction
 
+The purpose of this study is to identify an appropriate confidence interval method for estimating mortality in patients with a rare disease. A simulation study comparing the Exact, Wilson, and Asymptotic methods across different sample sizes and mortality probabilities was conducted. The selected method was then applied to patient data to estimate overall and sex-specific mortality.
+
 # Part 1: Simulation Study
 
 ## Simulation Design
+
+The simulation study consisted of four sample sizes (10, 20, 40, and 100) and two true mortality probabilities (0.05 and 0.15), resulting in eight simulation conditions. For each condition, 10,000 binomial samples were generated to compare the performance of the three confidence interval methods.
+
 ```{r}
 # Set seed for reproducibility
 set.seed(1908)
@@ -35,8 +40,9 @@ methods <- c("exact", "wilson", "asymptotic")
 ```
 
 
-
 ## Simulation Function
+
+A function was created to calculate 95% confidence intervals and evaluate each method based on its coverage probability and average interval width. Coverage probability measures how often the confidence intervals contain the true mortality probability, while average interval width measures the precision of the intervals.
 ```{r}
 simulate_ci <- function(n, theta, x, method) {
 
@@ -134,11 +140,15 @@ width_table %>%
 ```{r}
 # Plot coverage probabilities across sample sizes and CI methods
 ggplot(results, aes(x = n, y = coverage_prob, color = method)) +
-  geom_point(size = 3) + geom_line() +
-  facet_wrap(~theta) + geom_hline(yintercept = 0.95, linetype = "dashed") +
-  xlab("Sample Size") + ylab("Coverage Probability") +
+  geom_point(size = 3) +
+  geom_line() +
+  facet_wrap(~ theta, labeller = label_both) +
+  geom_hline(yintercept = 0.95, linetype = "dashed") +
+  xlab("Sample Size") +
+  ylab("Coverage Probability") +
   ggtitle("Coverage Probabilities of 95% Confidence Intervals") +
-  theme_classic() +   scale_color_manual(
+  theme_classic() +
+  scale_color_manual(
     name = "CI Method",
     breaks = c("exact", "wilson", "asymptotic"),
     labels = c("Exact", "Wilson", "Asymptotic"),
@@ -153,11 +163,14 @@ ggplot(results, aes(x = n, y = coverage_prob, color = method)) +
 # Plot average confidence interval widths across sample sizes
 # and mortality probabilities to compare interval precision
 ggplot(results, aes(x = n, y = avg_width, color = method)) +
-  geom_point(size = 3) + geom_line() +
-  facet_wrap(~theta) +
-  xlab("Sample Size") + ylab("Average Width") +
+  geom_point(size = 3) +
+  geom_line() +
+  facet_wrap( ~ theta, labeller = label_both) +
+  xlab("Sample Size") +
+  ylab("Average Width") +
   ggtitle("Average Width of 95% Confidence Intervals") +
-  theme_classic() +   scale_color_manual(
+  theme_classic() +
+  scale_color_manual(
     name = "CI Method",
     breaks = c("exact", "wilson", "asymptotic"),
     labels = c("Exact", "Wilson", "Asymptotic"),
@@ -168,7 +181,6 @@ ggplot(results, aes(x = n, y = avg_width, color = method)) +
     )
   ) +
   scale_x_continuous(breaks = n_values)
-
 ```
 
 
@@ -177,6 +189,10 @@ ggplot(results, aes(x = n, y = avg_width, color = method)) +
 The exact method was selected because it consistently achieved coverage probabilities above 0.95 across all eight simulation conditions, unlike the Wilson and asymptotic methods. Although the exact method produces wider confidence intervals, its conservative nature makes it preferable when prioritizing reliable coverage over narrower confidence intervals.
 
 # Part 3: Mortality Data Analysis
+
+## Data Import and Cleaning
+
+Missing values coded as -999 were converted to NA during data import. Patients with missing death status were excluded from the overall mortality analysis, while patients with missing death status or sex were excluded from the sex-specific analysis.
 ```{r}
 # Import mortality data and identify missing values
 mortality_data <- read_csv("mortality_data.csv", na = "-999")
@@ -185,6 +201,16 @@ mortality_data <- read_csv("mortality_data.csv", na = "-999")
 overall_data <- mortality_data %>%
   filter(!is.na(death))
 
+# Retain patients with known death status and sex
+sex_data <- mortality_data %>%
+  filter(!is.na(death) & !is.na(sex))
+```
+
+
+## Mortality Estimates
+
+The Exact method selected in Part 2 was used to calculate mortality estimates and 95% confidence intervals for the overall sample and separately for males and females.
+```{r}
 # Calculate the sample size and number of deaths
 n_overall <- nrow(overall_data)
 x_overall <- sum(overall_data$death)
@@ -197,17 +223,14 @@ ci_overall <- binconf(
   method = "exact"
 )
 
-# Retain patients with known death status and sex
-sex_data <- mortality_data %>%
-  filter(!is.na(death) & !is.na(sex))
-
 # Calculate sample size and number of deaths by sex
 sex_summary <- sex_data %>%
   group_by(sex) %>%
-  summarize(
+  dplyr::summarize(
     n = n(),
     x = sum(death)
   )
+
 # Calculate sex-specific mortality estimates and 95% CIs
 ci_sex <- binconf(
   sex_summary$x,
@@ -217,8 +240,50 @@ ci_sex <- binconf(
 )
 ```
 
-## Data Import and Cleaning
+## Mortality Results Table
+```{r}
+# Organize overall mortality results for the final table
+overall_results <- tibble(
+  Group = "Overall",
+  N = n_overall,
+  Deaths = x_overall,
+  Proportion = ci_overall[, "PointEst"],
+  Lower = ci_overall[, "Lower"],
+  Upper = ci_overall[, "Upper"]
+)
 
-## Mortality Estimates
+# Organize sex-specific mortality results for the final table
+sex_results <- tibble(
+  Group = ifelse(sex_summary$sex == "F", "Female", "Male"),
+  N = sex_summary$n,
+  Deaths = sex_summary$x,
+  Proportion = ci_sex[, "PointEst"],
+  Lower = ci_sex[, "Lower"],
+  Upper = ci_sex[, "Upper"]
+)
+
+# Combine overall and sex-specific mortality results
+mortality_results <- rbind(overall_results, sex_results)
+
+# Create a formatted mortality results table
+mortality_results %>%
+  gt() %>%
+  tab_header("Mortality Estimates and Exact 95% Confidence Intervals") %>%
+  fmt_number(
+    columns = c("Proportion", "Lower", "Upper"),
+    decimals = 3
+  ) %>%
+  cols_label(
+    Lower = "Lower 95% CI",
+    Upper = "Upper 95% CI"
+  )
+```
+
 
 # Conclusion
+
+The Exact method was chosen because it consistently achieved coverage probabilities above 0.95 across all eight simulation conditions. Although it produced wider confidence intervals, it provided more reliable coverage than the other methods. When applied to the patient data, the estimated overall mortality was 8.2%, while mortality among females was 16.0% and among males was 2.9%. These estimates should be interpreted with caution due to the relatively wide confidence intervals, which reflect both the conservative nature of the selected method and the small sample sizes.
+
+## AI Disclosure Statement
+
+The AI used was ChatGPT. I used it to aid in my coding, it helped me track down which lecture slides explained what topics. It also was used to help me understand any error messages I was getting. It also helped me format my Github. . I actively participated in the development of the code, reviewed the outputs, and made the final analytical decisions. All AI-assisted content was reviewed for accuracy and understanding before inclusion in the final report.

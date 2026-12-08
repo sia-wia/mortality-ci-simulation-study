@@ -19,7 +19,7 @@ This project evaluates the performance of three binomial confidence interval met
 - Data visualization
 
 ## Project Status
-In progress.
+completed! :>
 
 ## Author
 Sia Gbondo-Tugbawa  
